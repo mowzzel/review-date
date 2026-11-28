@@ -275,7 +275,7 @@ no.addEventListener('click',e=>{if(tries>=4)accept();else flee(e)});
 const accept=()=>{arena.style.display='none';$('pick').style.display='block';toast('Yesss! Tinggal pilih waktu sama tempat')};
 $('yes').onclick=accept;
 
-const days=['Jumat malam','Sabtu malam','Minggu sore','Kamu yang tentuin'],places=['Ngopi','Makan enak','Nonton','Terserah kamu'];let dSel='',pSel='';
+const days=['Jumat malam','Sabtu malam','Minggu sore','Kamu yang tentuin'],places=['Ngopi','Makan babi','Nonton','Terserah kamu'];let dSel='',pSel='';
 const mk=(el,arr,set)=>{el.innerHTML=arr.map(t=>`<button class="chip" aria-pressed="false">${t}</button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.textContent);$('confirm').disabled=!(dSel&&pSel)})};
 mk($('days'),days,v=>dSel=v);mk($('places'),places,v=>pSel=v);
 $('confirm').onclick=()=>{$('tDay').textContent=dSel;$('tPlace').textContent=pSel;$('pick').style.display='none';$('ticket').style.display='block';$('ticket').scrollIntoView({behavior:'smooth',block:'center'});send('Cening mau date kedua!',{Kapan:dSel,'Ke mana':pSel,'Percobaan nolak':tries}).then(ok=>toast(ok?'Tiket udah terkirim ke Trisan!':'Belum kekirim otomatis, salin & kirim ke Trisan ya'))};
