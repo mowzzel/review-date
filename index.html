@@ -164,7 +164,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
   <div class="done" id="done">
    <h2>Makasih udah review!</h2>
    <p style="margin:0" id="sent">Lagi ngirim ulasanmu ke Trisan...</p>
-   <div class="row"><button class="btn" id="copyRv">Salin ulasan</button><a class="btn ghost" href="#ajakan" style="text-decoration:none">Lanjut ke ajakan</a></div>
+   <div class="row"><button class="btn" id="retryRv" style="display:none">Kirim ulang</button><a class="btn ghost" href="#ajakan" style="text-decoration:none">Lanjut ke ajakan</a></div>
   </div>
  </section>
 
@@ -183,7 +183,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
   <div class="ticket" id="ticket">
    <h3>Tiket Date #2</h3>
    <dl><dt>Tamu</dt><dd>Cening</dd><dt>Kapan</dt><dd id="tDay"></dd><dt>Ke mana</dt><dd id="tPlace"></dd><dt>Jemput</dt><dd>On time. Kali ini beneran.</dd></dl>
-   <div class="row"><button class="btn" id="copyT">Salin &amp; kirim ke Trisan</button></div>
+   <p id="tStat" style="margin:12px 0 0;font-weight:700">Lagi ngirim tiket ke Trisan...</p><div class="row"><button class="btn" id="retryT" style="display:none">Kirim ulang</button></div>
   </div>
  </section>
 
@@ -199,7 +199,6 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)};
 const MAIL='https://formsubmit.co/ajax/trisanchandra@gmail.com';
 const send=async(subject,data)=>{try{const r=await fetch(MAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:subject,_template:'table',_captcha:'false',...data})});if(!r.ok)throw 0;return true}catch(e){return false}};
-const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('Tersalin! Tinggal tempel di DM')}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'Tersalin! Tinggal tempel di DM':'Gagal nyalin, screenshot aja ya')}};
 
 // galeri
 const gal=$('gal');const ph=[...gal.children];let gi=0;
@@ -240,7 +239,7 @@ const tagList=['Jemputnya on time','Obrolannya nyambung','Tempatnya enak','Bikin
 $('tags').innerHTML=tagList.map(t=>`<button class="chip" aria-pressed="false">${t}</button>`).join('');
 $('tags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.textContent,on=!tags.has(t);on?tags.add(t):tags.delete(t);b.setAttribute('aria-pressed',on)});
 
-let mine='';
+let mine='',sendRv=null;
 $('post').onclick=()=>{
  if(!rating)return;
  const t=$('txt').value.trim();
@@ -250,10 +249,12 @@ $('post').onclick=()=>{
  mine=`Review date kemarin dari Cening\nRating: ${rating}/5 (${labels[rating]})${det?'\n'+det:''}${tags.size?'\nBerkesan: '+[...tags].join(', '):''}${t?'\n\n"'+t+'"':''}`;
  $('form').style.display='none';$('done').style.display='block';
  toast('Ulasan terposting!');
- send('Review date dari Cening: '+rating+'/5',{Rating:rating+'/5 ('+labels[rating]+')',Kategori:Object.entries(cv).map(([k,v])=>k+': '+v+'/5').join(', ')||'-',Berkesan:[...tags].join(', ')||'-',Ulasan:t||'-'}).then(ok=>{$('sent').textContent=ok?'Ulasanmu udah otomatis terkirim ke Trisan. Kalau mau, salin juga buat dikirim ke DM.':'Ulasanmu belum kekirim otomatis. Salin terus kirim ke DM Trisan ya (atau screenshot aja).'});
+ const rvData={Rating:rating+'/5 ('+labels[rating]+')',Kategori:Object.entries(cv).map(([k,v])=>k+': '+v+'/5').join(', ')||'-',Berkesan:[...tags].join(', ')||'-',Ulasan:t||'-'};
+ sendRv=()=>{$('sent').textContent='Lagi ngirim ulasanmu ke Trisan...';$('retryRv').style.display='none';send('Review date dari Cening: '+rating+'/5',rvData).then(ok=>{$('sent').textContent=ok?'Ulasanmu udah terkirim ke Trisan. Sekarang lanjut ke ajakannya ya!':'Waduh, ulasanmu gagal terkirim. Cek internet terus coba kirim ulang ya.';$('retryRv').style.display=ok?'none':'inline-flex'})};
+ sendRv();
  $('reviews').scrollIntoView({behavior:'smooth',block:'start'});
 };
-$('copyRv').onclick=()=>copy(mine);
+$('retryRv').onclick=()=>sendRv&&sendRv();
 
 // ajakan: tombol "Nggak" kabur
 const no=$('no'),arena=$('arena');let tries=0;
@@ -278,8 +279,9 @@ $('yes').onclick=accept;
 const days=['Jumat malam','Sabtu malam','Minggu sore','Kamu yang tentuin'],places=['Ngopi','Makan babi','Nonton','Terserah kamu'];let dSel='',pSel='';
 const mk=(el,arr,set)=>{el.innerHTML=arr.map(t=>`<button class="chip" aria-pressed="false">${t}</button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.textContent);$('confirm').disabled=!(dSel&&pSel)})};
 mk($('days'),days,v=>dSel=v);mk($('places'),places,v=>pSel=v);
-$('confirm').onclick=()=>{$('tDay').textContent=dSel;$('tPlace').textContent=pSel;$('pick').style.display='none';$('ticket').style.display='block';$('ticket').scrollIntoView({behavior:'smooth',block:'center'});send('Cening mau date kedua!',{Kapan:dSel,'Ke mana':pSel,'Percobaan nolak':tries}).then(ok=>toast(ok?'Tiket udah terkirim ke Trisan!':'Belum kekirim otomatis, salin & kirim ke Trisan ya'))};
-$('copyT').onclick=()=>copy(`Oke aku mau date kedua!\nKapan: ${dSel}\nKe mana: ${pSel}\nJemputnya on time ya, jangan salah jam lagi wkwk`);
+$('confirm').onclick=()=>{$('tDay').textContent=dSel;$('tPlace').textContent=pSel;$('pick').style.display='none';$('ticket').style.display='block';$('ticket').scrollIntoView({behavior:'smooth',block:'center'});sendT()};
+const sendT=()=>{$('tStat').textContent='Lagi ngirim tiket ke Trisan...';$('retryT').style.display='none';send('Cening mau date kedua!',{Kapan:dSel,'Ke mana':pSel,'Percobaan nolak':tries}).then(ok=>{$('tStat').textContent=ok?'Tiket udah terkirim ke Trisan. Sampai ketemu!':'Waduh, tiketnya gagal terkirim. Cek internet terus coba kirim ulang ya.';$('retryT').style.display=ok?'none':'inline-flex'})};
+$('retryT').onclick=()=>sendT();
 }
 </script>
 </body>
